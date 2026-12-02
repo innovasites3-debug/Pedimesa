@@ -1,6 +1,6 @@
 import './globals.css';
 
-export const metadata = { title: 'Pedimesa', description: 'Pedidos por QR y club de clientes' };
+export const metadata = { title: 'Pedimesa', description: 'Carta con QR y toma de pedidos para bares, restaurantes y cafés' };
 
 export default function RootLayout({ children }) {
   return (

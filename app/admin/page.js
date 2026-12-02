@@ -7,7 +7,7 @@ const ESTADOS = ['prueba', 'activa', 'pago_pendiente', 'suspendida', 'cancelada'
 
 export default async function Admin() {
   await exigirRol('superadmin');
-  const planes = await consultar('SELECT codigo, nombre FROM planes');
+  const planes = await consultar('SELECT codigo, nombre FROM planes ORDER BY COALESCE(max_usuarios, 9999)');
   const locales = await consultar('SELECT id, nombre, plan, estado FROM locales ORDER BY id DESC');
   const opciones = planes.map((p) => <option key={p.codigo} value={p.codigo}>{p.nombre}</option>);
   return (
@@ -34,6 +34,7 @@ export default async function Admin() {
         <label>Nombre del dueño<input name="nombre" required /></label>
         <label>Correo del dueño<input name="correo" type="email" required /></label>
       </Formulario>
+      <p><a href="/clave">Cambiar contraseña</a></p>
       <form action={salir}><button>Cerrar sesión</button></form>
     </main>
   );

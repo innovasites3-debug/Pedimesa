@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { consultar, hayBase, transaccion } from '../lib/db.js';
 import { cifrar, claveTemporal, coincide, datosUsuario, dentroDelLimite, localHabilitado, mismoTexto } from '../lib/claves.js';
-import { abrirSesion, cerrarSesion, exigirRol } from '../lib/sesion.js';
+import { abrirSesion, cerrarSesion, exigirRol, usuarioActual } from '../lib/sesion.js';
 
 const PLANES = ['estandar', 'premium', 'empresa'];
 const ESTADOS = ['prueba', 'activa', 'pago_pendiente', 'suspendida', 'cancelada'];
@@ -80,7 +80,7 @@ export async function crearLocal(_, form) {
     const hash = await cifrar(clave);
     await transaccion(async (q) => {
       const r = await q('INSERT INTO locales (nombre, plan, prueba_hasta) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 14 DAY))', [local, plan]);
-      await q("INSERT INTO usuarios (local_id, nombre, correo, clave, rol) VALUES (?, ?, ?, ?, 'dueno')", [r.insertId, d.nombre, d.correo, hash]);
+      await q("INSERT INTO usuarios (local_id, nombre, correo, clave, rol, debe_cambiar) VALUES (?, ?, ?, ?, 'dueno', 1)", [r.insertId, d.nombre, d.correo, hash]);
     });
   } catch (e) {
     return explicar(e);
@@ -111,13 +111,33 @@ export async function crearEmpleado(_, form) {
       const [l] = await q('SELECT p.max_usuarios FROM locales l JOIN planes p ON p.codigo = l.plan WHERE l.id = ? FOR UPDATE', [yo.local_id]);
       const [{ n }] = await q('SELECT COUNT(*) AS n FROM usuarios WHERE local_id = ? AND activo = 1', [yo.local_id]);
       if (!dentroDelLimite(n, l.max_usuarios)) return false;
-      await q('INSERT INTO usuarios (local_id, nombre, correo, clave, rol) VALUES (?, ?, ?, ?, ?)', [yo.local_id, d.nombre, d.correo, hash, rol]);
+      await q('INSERT INTO usuarios (local_id, nombre, correo, clave, rol, debe_cambiar) VALUES (?, ?, ?, ?, ?, 1)', [yo.local_id, d.nombre, d.correo, hash, rol]);
       return true;
     });
     if (!cabe) return { error: 'Tu plan no permite más usuarios.' };
   } catch (e) {
     return explicar(e);
   }
-  revalidatePath('/panel');
+  revalidatePath('/panel/equipo');
   return { ok: `Usuario creado. Contraseña temporal de ${d.correo}: ${clave}` };
+}
+
+export async function cambiarClave(_, form) {
+  const yo = await usuarioActual();
+  if (!yo) redirect('/login');
+  const actual = String(form.get('actual') || '').slice(0, 200);
+  const nueva = String(form.get('nueva') || '');
+  if (nueva.length < 12 || nueva.length > 200) return { error: 'La contraseña debe tener entre 12 y 200 caracteres.' };
+  if (nueva !== String(form.get('repetir') || '')) return { error: 'Las contraseñas no coinciden.' };
+  if (nueva === actual) return { error: 'Elige una contraseña distinta de la actual.' };
+  try {
+    const [u] = await consultar('SELECT clave FROM usuarios WHERE id = ?', [yo.id]);
+    if (!(await coincide(actual, u.clave))) return { error: 'La contraseña actual no es correcta.' };
+    await consultar('UPDATE usuarios SET clave = ?, debe_cambiar = 0 WHERE id = ?', [await cifrar(nueva), yo.id]);
+    await consultar('DELETE FROM sesiones WHERE usuario_id = ?', [yo.id]);
+    await abrirSesion(yo.id);
+  } catch (e) {
+    return explicar(e);
+  }
+  redirect(yo.rol === 'superadmin' ? '/admin' : '/panel');
 }
