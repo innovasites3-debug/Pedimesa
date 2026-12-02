@@ -1,12 +1,14 @@
+import { LogoInnova } from '../innova.js';
 import Marco from '../marco.js';
-import { estiloMarca } from '../../lib/marca.js';
 import { usuarioActual } from '../../lib/sesion.js';
+
+export const metadata = { title: 'Pedimesa · InnovaSites', icons: { icon: '/innovasites-icono.svg' } };
 
 export default async function AdminLayout({ children }) {
   const yo = await usuarioActual();
   if (yo?.rol !== 'superadmin') return children;
   return (
-    <Marco titulo="Pedimesa" detalle={`${yo.nombre} · Superadmin`} estilo={estiloMarca()} enlaces={[['/admin', 'Locales'], ['/clave', 'Contraseña']]}>
+    <Marco clase="innova" cabecera={<LogoInnova />} detalle={`Pedimesa · ${yo.nombre}`} enlaces={[['/admin', 'Resumen'], ['/admin/locales', 'Locales'], ['/clave', 'Contraseña']]}>
       {children}
     </Marco>
   );

@@ -89,7 +89,7 @@ export async function crearLocal(_, form) {
   } catch (e) {
     return e instanceof Aviso ? { error: e.message } : explicar(e);
   }
-  revalidatePath('/admin');
+  revalidatePath('/admin', 'layout');
   return { ok: `Local creado. Contraseña temporal de ${d.correo}: ${clave}` };
 }
 
@@ -104,7 +104,7 @@ export async function cambiarLocal(_, form) {
   } catch (e) {
     return explicar(e);
   }
-  revalidatePath('/admin');
+  revalidatePath('/admin', 'layout');
   return { ok: 'Guardado.' };
 }
 

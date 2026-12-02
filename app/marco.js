@@ -8,14 +8,15 @@ export async function temaActual() {
 }
 
 // Estructura común de los dos paneles: menú lateral y contenido.
-export default async function Marco({ titulo, detalle, logo, estilo, enlaces, children }) {
+export default async function Marco({ titulo, detalle, logo, cabecera, clase, estilo, enlaces, children }) {
   const tema = await temaActual();
   return (
-    <div className="zona marco" data-tema={tema} style={estilo}>
+    <div className={`zona marco ${clase || ''}`} data-tema={tema} style={estilo}>
       <aside className="lateral no-imprimir">
+        {cabecera}
         <div className="marca">
           {logo && <img src={logo} alt="" />}
-          <div><strong>{titulo}</strong><small>{detalle}</small></div>
+          <div>{titulo && <strong>{titulo}</strong>}<small>{detalle}</small></div>
         </div>
         <Enlaces lista={enlaces} />
         <div className="lateral-pie">

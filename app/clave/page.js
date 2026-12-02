@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import '../innova.js';
 import Formulario from '../formulario.js';
 import { temaActual } from '../marco.js';
 import { cambiarClave } from '../acciones.js';
@@ -9,7 +10,7 @@ export default async function Clave() {
   const yo = await usuarioActual();
   if (!yo) redirect('/login');
   return (
-    <main className="zona" data-tema={await temaActual()}>
+    <main className={`zona ${yo.rol === 'superadmin' ? 'innova' : ''}`} data-tema={await temaActual()}>
       <h1>Cambiar contraseña</h1>
       {Boolean(yo.debe_cambiar) && <p>Tu contraseña es temporal. Elige una nueva para continuar.</p>}
       <Formulario accion={cambiarClave} boton="Guardar">

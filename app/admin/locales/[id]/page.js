@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Formulario from '../../../formulario.js';
+import { Pixeles } from '../../../innova.js';
 import Logo from './logo.js';
 import { guardarColores, guardarFunciones } from '../../../acciones-admin.js';
 import { consultar } from '../../../../lib/db.js';
@@ -34,7 +35,8 @@ export default async function FichaLocal({ params }) {
   ];
   return (
     <main className="ancho">
-      <p><Link href="/admin">← Locales</Link></p>
+      <p><Link href="/admin/locales">← Locales</Link></p>
+      <Pixeles />
       <h1>{l.nombre}</h1>
       <div className="columnas">{datos.map(([n, v]) => <div className="tarjeta" key={n}><small>{n}</small><p><strong>{v}</strong></p></div>)}</div>
       <div className="columnas">
@@ -60,11 +62,13 @@ export default async function FichaLocal({ params }) {
           </Formulario>
         </section>
       </div>
+      <section className="tarjeta">
       <h2>Equipo</h2>
       <div className="tabla"><table>
         <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th></tr></thead>
         <tbody>{usuarios.map((u) => <tr key={u.id}><td>{u.nombre}</td><td>{u.correo}</td><td>{ROL[u.rol]}</td></tr>)}</tbody>
       </table></div>
+      </section>
     </main>
   );
 }
