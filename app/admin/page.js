@@ -1,4 +1,5 @@
 import Formulario from '../formulario.js';
+import Refrescar from './refrescar.js';
 import { cambiarLocal, crearLocal, salir } from '../acciones.js';
 import { consultar } from '../../lib/db.js';
 import { exigirRol } from '../../lib/sesion.js';
@@ -8,22 +9,23 @@ const ESTADOS = ['prueba', 'activa', 'pago_pendiente', 'suspendida', 'cancelada'
 export default async function Admin() {
   await exigirRol('superadmin');
   const planes = await consultar('SELECT codigo, nombre FROM planes ORDER BY COALESCE(max_usuarios, 9999)');
-  const locales = await consultar(`SELECT l.id, l.nombre, l.plan, l.estado, (SELECT COUNT(*) FROM mesas m WHERE m.local_id = l.id AND m.activa = 1) AS mesas
-     FROM locales l ORDER BY l.id DESC`);
+  const locales = await consultar(`SELECT l.id, l.nombre, l.plan, l.estado, p.max_mesas, (SELECT COUNT(*) FROM mesas m WHERE m.local_id = l.id AND m.activa = 1) AS mesas
+     FROM locales l JOIN planes p ON p.codigo = l.plan ORDER BY l.id DESC`);
   const opciones = planes.map((p) => <option key={p.codigo} value={p.codigo}>{p.nombre}</option>);
   return (
     <main>
+      <Refrescar />
       <h1>Locales</h1>
       <div className="tabla"><table>
-        <thead><tr><th>Local</th><th>Plan, estado y mesas</th></tr></thead>
+        <thead><tr><th>Local</th><th>Mesas</th><th>Plan y estado</th></tr></thead>
         <tbody>{locales.map((l) => (
           <tr key={l.id}>
             <td>{l.nombre}</td>
-            <td><Formulario accion={cambiarLocal} boton="Guardar" key={`${l.plan}-${l.estado}-${l.mesas}`}>
+            <td>{l.mesas} {l.max_mesas === null ? '(sin límite)' : `de ${l.max_mesas}`}</td>
+            <td><Formulario accion={cambiarLocal} boton="Guardar" key={`${l.plan}-${l.estado}`}>
               <input type="hidden" name="id" value={l.id} />
               <select name="plan" aria-label="Plan" defaultValue={l.plan}>{opciones}</select>
               <select name="estado" aria-label="Estado" defaultValue={l.estado}>{ESTADOS.map((e) => <option key={e}>{e}</option>)}</select>
-              <input name="mesas" type="number" aria-label="Cantidad de mesas" min="0" max="300" defaultValue={l.mesas} required />
             </Formulario></td>
           </tr>
         ))}</tbody>

@@ -93,23 +93,16 @@ export async function crearLocal(_, form) {
   return { ok: `Local creado. Contraseña temporal de ${d.correo}: ${clave}` };
 }
 
+// Solo plan y estado: las mesas las maneja el dueño y nunca se tocan desde aquí.
 export async function cambiarLocal(_, form) {
   await exigirRol('superadmin');
-  const id = Number(form.get('id')) || 0;
   const plan = String(form.get('plan') || '');
   const estado = String(form.get('estado') || '');
-  const mesas = leerMesas(form);
   if (!PLANES.includes(plan) || !ESTADOS.includes(estado)) return { error: 'Revisa el plan y el estado.' };
-  if (mesas === null) return { error: 'La cantidad de mesas va de 0 a 300.' };
   try {
-    await transaccion(async (q) => {
-      const [l] = await q('SELECT id FROM locales WHERE id = ? FOR UPDATE', [id]);
-      if (!l) throw new Aviso('Ese local ya no existe.');
-      await q('UPDATE locales SET plan = ?, estado = ? WHERE id = ?', [plan, estado, id]);
-      await ajustarMesas(q, id, mesas);
-    });
+    await consultar('UPDATE locales SET plan = ?, estado = ? WHERE id = ?', [plan, estado, Number(form.get('id')) || 0]);
   } catch (e) {
-    return e instanceof Aviso ? { error: e.message } : explicar(e);
+    return explicar(e);
   }
   revalidatePath('/admin');
   return { ok: 'Guardado.' };
