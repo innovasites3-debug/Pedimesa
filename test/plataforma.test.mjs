@@ -25,3 +25,9 @@ test('el CSV escapa comillas y evita fórmulas', () => {
   assert.equal(csv([['a', 'b,c'], ['=1+1', 'di "x"']]), 'a,"b,c"\r\n\'=1+1,"di ""x"""');
   assert.equal(csv([[null, 3]]), ',3');
 });
+
+test('el filtro solo incluye lo que se usa', async () => {
+  const { filtroLocales } = await import('../lib/plataforma.js');
+  assert.deepEqual(filtroLocales(), { donde: '', valores: [] });
+  assert.deepEqual(filtroLocales({ q: 'ar', estado: 'prueba' }), { donde: ' WHERE l.estado = ? AND l.nombre LIKE ?', valores: ['prueba', '%ar%'] });
+});
