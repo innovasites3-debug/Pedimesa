@@ -1,8 +1,6 @@
 import { headers } from 'next/headers';
 import QRCode from 'qrcode';
-import Formulario from '../../formulario.js';
 import Navegacion from '../navegacion.js';
-import { crearMesa, quitarMesa } from '../../acciones-local.js';
 import { consultar } from '../../../lib/db.js';
 import { exigirRol } from '../../../lib/sesion.js';
 
@@ -21,19 +19,9 @@ export default async function Mesas() {
           <h3>{m.nombre}</h3>
           {yo.rol === 'dueno' && <img className="qr" src={m.qr} alt={`Código QR de ${m.nombre}`} />}
           <p className="no-imprimir"><a className="boton" href={`/panel/mesas/${m.id}`}>Tomar pedido</a></p>
-          {yo.rol === 'dueno' && (
-            <form action={quitarMesa}>
-              <input type="hidden" name="id" value={m.id} />
-              <button className="claro">Quitar mesa</button>
-            </form>
-          )}
         </div>
       ))}</div>
-      {yo.rol === 'dueno' && (
-        <Formulario accion={crearMesa} boton="Crear mesa">
-          <label>Nueva mesa<input name="nombre" placeholder="Mesa 1" required /></label>
-        </Formulario>
-      )}
+      {lista.length === 0 && <p>Todavía no hay mesas asignadas a este local.</p>}
     </main>
   );
 }

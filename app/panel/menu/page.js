@@ -1,13 +1,15 @@
 import Formulario from '../../formulario.js';
+import FormularioProducto from './formulario-producto.js';
 import Navegacion from '../navegacion.js';
-import { alternarProducto, crearCategoria, crearProducto, guardarPrecio, quitarProducto } from '../../acciones-local.js';
+import { alternarProducto, crearCategoria, quitarProducto } from '../../acciones-local.js';
+import Fotos from '../../fotos.js';
 import { cargarMenu } from '../../../lib/menu.js';
 import { dinero } from '../../../lib/formato.js';
 import { exigirRol } from '../../../lib/sesion.js';
 
 export default async function Menu() {
   const yo = await exigirRol('dueno', 'mozo', 'cocina');
-  const { categorias, productos, variantes } = await cargarMenu(yo.local_id);
+  const { categorias, productos, variantes, fotos } = await cargarMenu(yo.local_id);
   const dueno = yo.rol === 'dueno';
   return (
     <main>
@@ -19,9 +21,11 @@ export default async function Menu() {
           {productos.filter((p) => p.categoria_id === c.id).map((p) => (
             <div className="tarjeta" key={p.id}>
               <div className="fila"><h3>{p.nombre}</h3><strong>{dinero(p.precio)}</strong></div>
+              <Fotos fotos={fotos.filter((f) => f.producto_id === p.id)} nombre={p.nombre} />
               {p.descripcion && <p>{p.descripcion}</p>}
-              {variantes.filter((v) => v.producto_id === p.id).map((v) => <p key={v.id}>· {v.nombre} (+{dinero(v.extra)})</p>)}
+              {variantes.filter((v) => v.producto_id === p.id).map((v) => <p key={v.id}>· {v.nombre}{Number(v.extra) > 0 && ` (+${dinero(v.extra)})`}</p>)}
               <div className="grupo">
+                {dueno && <a className="boton" href={`/panel/menu/${p.id}`}>Modificar</a>}
                 <form action={alternarProducto}>
                   <input type="hidden" name="id" value={p.id} />
                   <button className="claro">{p.disponible ? 'Marcar agotado' : 'Agotado: volver a ofrecer'}</button>
@@ -33,15 +37,6 @@ export default async function Menu() {
                   </form>
                 )}
               </div>
-              {dueno && (
-                <details>
-                  <summary>Cambiar precio</summary>
-                  <Formulario accion={guardarPrecio} boton="Guardar precio">
-                    <input type="hidden" name="id" value={p.id} />
-                    <label>Precio<input name="precio" inputMode="decimal" defaultValue={p.precio} required /></label>
-                  </Formulario>
-                </details>
-              )}
             </div>
           ))}
         </section>
@@ -55,13 +50,7 @@ export default async function Menu() {
           {categorias.length > 0 && (
             <>
               <h2>Nuevo producto</h2>
-              <Formulario accion={crearProducto} boton="Crear producto">
-                <label>Categoría<select name="categoria">{categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>
-                <label>Nombre<input name="nombre" required /></label>
-                <label>Descripción<input name="descripcion" /></label>
-                <label>Precio<input name="precio" inputMode="decimal" placeholder="12500" required /></label>
-                <label>Opciones, una por línea (nombre: recargo)<textarea name="variantes" rows={3} placeholder={'Chico\nGrande: 2000'} /></label>
-              </Formulario>
+              <FormularioProducto categorias={categorias} />
             </>
           )}
         </>

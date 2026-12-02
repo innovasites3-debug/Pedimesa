@@ -15,14 +15,35 @@ export default function Tablero({ rol }) {
   const audio = useRef(null);
   const vistos = useRef(null);
 
+  // El navegador puede exigir un toque antes de permitir sonido; con el primero queda activo.
+  useEffect(() => {
+    const ctx = new AudioContext();
+    audio.current = ctx;
+    const ver = () => setSonido(ctx.state === 'running');
+    const activar = () => ctx.resume().catch(() => {});
+    ctx.onstatechange = ver;
+    ver();
+    activar();
+    window.addEventListener('pointerdown', activar);
+    window.addEventListener('keydown', activar);
+    return () => {
+      ctx.onstatechange = null;
+      window.removeEventListener('pointerdown', activar);
+      window.removeEventListener('keydown', activar);
+      ctx.close();
+    };
+  }, []);
+
   const sonar = useCallback(() => {
     const ctx = audio.current;
-    if (!ctx) return;
-    const o = ctx.createOscillator();
-    o.frequency.value = 880;
-    o.connect(ctx.destination);
-    o.start();
-    o.stop(ctx.currentTime + 0.25);
+    if (ctx?.state !== 'running') return;
+    for (const n of [0, 1, 2]) {
+      const o = ctx.createOscillator();
+      o.frequency.value = 880;
+      o.connect(ctx.destination);
+      o.start(ctx.currentTime + n * 0.4);
+      o.stop(ctx.currentTime + n * 0.4 + 0.25);
+    }
   }, []);
 
   const cargar = useCallback(async () => {
@@ -43,7 +64,7 @@ export default function Tablero({ rol }) {
 
   useEffect(() => {
     cargar();
-    const t = setInterval(cargar, 4000);
+    const t = setInterval(cargar, 2000);
     return () => clearInterval(t);
   }, [cargar]);
 
@@ -57,16 +78,10 @@ export default function Tablero({ rol }) {
     }
   }
 
-  function activarSonido() {
-    audio.current = new AudioContext();
-    setSonido(true);
-    sonar();
-  }
-
   if (!datos) return <p>{error || 'Cargando…'}</p>;
   return (
     <>
-      {!sonido && <button className="claro" onClick={activarSonido}>Activar sonido</button>}
+      {!sonido && <p role="alert" className="tarjeta aviso">El navegador tiene el sonido bloqueado. Toca cualquier parte de la pantalla una vez para activarlo.</p>}
       {error && <p role="alert" className="error">{error}</p>}
       {datos.avisos.map((a) => (
         <div className="tarjeta aviso fila" key={a.id}>

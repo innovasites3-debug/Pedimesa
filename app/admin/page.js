@@ -8,22 +8,23 @@ const ESTADOS = ['prueba', 'activa', 'pago_pendiente', 'suspendida', 'cancelada'
 export default async function Admin() {
   await exigirRol('superadmin');
   const planes = await consultar('SELECT codigo, nombre FROM planes ORDER BY COALESCE(max_usuarios, 9999)');
-  const locales = await consultar('SELECT id, nombre, plan, estado FROM locales ORDER BY id DESC');
+  const locales = await consultar(`SELECT l.id, l.nombre, l.plan, l.estado, (SELECT COUNT(*) FROM mesas m WHERE m.local_id = l.id AND m.activa = 1) AS mesas
+     FROM locales l ORDER BY l.id DESC`);
   const opciones = planes.map((p) => <option key={p.codigo} value={p.codigo}>{p.nombre}</option>);
   return (
     <main>
       <h1>Locales</h1>
       <div className="tabla"><table>
-        <thead><tr><th>Local</th><th>Plan y estado</th></tr></thead>
+        <thead><tr><th>Local</th><th>Plan, estado y mesas</th></tr></thead>
         <tbody>{locales.map((l) => (
           <tr key={l.id}>
             <td>{l.nombre}</td>
-            <td><form action={cambiarLocal} key={`${l.plan}-${l.estado}`}>
+            <td><Formulario accion={cambiarLocal} boton="Guardar" key={`${l.plan}-${l.estado}-${l.mesas}`}>
               <input type="hidden" name="id" value={l.id} />
               <select name="plan" aria-label="Plan" defaultValue={l.plan}>{opciones}</select>
               <select name="estado" aria-label="Estado" defaultValue={l.estado}>{ESTADOS.map((e) => <option key={e}>{e}</option>)}</select>
-              <button>Guardar</button>
-            </form></td>
+              <input name="mesas" type="number" aria-label="Cantidad de mesas" min={l.mesas} max="300" defaultValue={l.mesas} required />
+            </Formulario></td>
           </tr>
         ))}</tbody>
       </table></div>
@@ -31,6 +32,7 @@ export default async function Admin() {
       <Formulario accion={crearLocal} boton="Crear local">
         <label>Nombre del local<input name="local" required /></label>
         <label>Plan<select name="plan">{opciones}</select></label>
+        <label>Cantidad de mesas<input name="mesas" type="number" min="1" max="300" required /></label>
         <label>Nombre del dueño<input name="nombre" required /></label>
         <label>Correo del dueño<input name="correo" type="email" required /></label>
       </Formulario>

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import Fotos from '../../fotos.js';
 import Avisos from './avisos.js';
 import { hayBase } from '../../../lib/db.js';
 import { dinero } from '../../../lib/formato.js';
@@ -10,7 +11,7 @@ export default async function Mesa({ params }) {
   const { token } = await params;
   const mesa = hayBase() ? await mesaPorToken(token) : null;
   if (!mesa) notFound();
-  const { categorias, productos, variantes } = await cargarMenu(mesa.local_id);
+  const { categorias, productos, variantes, fotos } = await cargarMenu(mesa.local_id);
   return (
     <main>
       <h1>{mesa.local}</h1>
@@ -23,6 +24,7 @@ export default async function Mesa({ params }) {
           {productos.filter((p) => p.categoria_id === c.id).map((p) => (
             <div className="tarjeta" key={p.id}>
               <div className="fila"><h3>{p.nombre}</h3><strong>{p.disponible ? dinero(p.precio) : 'Agotado'}</strong></div>
+              <Fotos fotos={fotos.filter((f) => f.producto_id === p.id)} nombre={p.nombre} />
               {p.descripcion && <p>{p.descripcion}</p>}
               {variantes.filter((v) => v.producto_id === p.id).map((v) => (
                 <p key={v.id}>{v.nombre}{Number(v.extra) > 0 && ` (+${dinero(v.extra)})`}</p>

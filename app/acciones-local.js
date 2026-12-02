@@ -1,11 +1,10 @@
 'use server';
 
-import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { consultar, transaccion } from '../lib/db.js';
-import { dentroDelLimite } from '../lib/claves.js';
 import { cargarMenu } from '../lib/menu.js';
-import { armarPedido, leerPrecio, puedeCambiar } from '../lib/pedidos.js';
+import { armarPedido, esJpeg, leerOpciones, leerPrecio, MAX_BYTES_FOTO, MAX_FOTOS, puedeCambiar } from '../lib/pedidos.js';
 import { exigirRol } from '../lib/sesion.js';
 
 const texto = (form, campo, max) => String(form.get(campo) || '').trim().slice(0, max);
@@ -29,47 +28,74 @@ export async function crearCategoria(_, form) {
   return { ok: 'Categoría creada.' };
 }
 
-export async function crearProducto(_, form) {
+export async function guardarProducto(_, form) {
   const yo = await exigirRol('dueno');
+  const id = numero(form, 'id');
   const nombre = texto(form, 'nombre', 120);
   const precio = leerPrecio(form.get('precio'));
   if (!nombre) return { error: 'Escribe un nombre.' };
   if (precio === null) return { error: 'Escribe el precio sin puntos de miles, por ejemplo 12500.' };
-  const variantes = [];
-  for (const linea of texto(form, 'variantes', 2000).split('\n').map((l) => l.trim()).filter(Boolean)) {
-    const [, n, p] = /^([^:]{1,80})(?::\s*(.+))?$/.exec(linea) || [];
-    const extra = n ? leerPrecio(p ?? '0') : null;
-    if (extra === null) return { error: `Revisa esta opción: ${linea.slice(0, 60)}` };
-    variantes.push([n.trim(), extra]);
-  }
-  if (variantes.length > 20) return { error: 'Máximo 20 opciones por producto.' };
+  const { error, opciones } = leerOpciones(form.getAll('opcion_id'), form.getAll('opcion_nombre'), form.getAll('opcion_extra'));
+  if (error) return { error };
+  let guardado;
   try {
     const [c] = await consultar('SELECT id FROM categorias WHERE id = ? AND local_id = ?', [numero(form, 'categoria'), yo.local_id]);
     if (!c) return { error: 'Elige una categoría.' };
-    await transaccion(async (q) => {
-      const r = await q('INSERT INTO productos (local_id, categoria_id, nombre, descripcion, precio) VALUES (?, ?, ?, ?, ?)', [
-        yo.local_id, c.id, nombre, texto(form, 'descripcion', 400), precio,
-      ]);
-      for (const [n, extra] of variantes) await q('INSERT INTO variantes (producto_id, nombre, extra) VALUES (?, ?, ?)', [r.insertId, n, extra]);
+    const datos = [c.id, nombre, texto(form, 'descripcion', 400), precio];
+    guardado = await transaccion(async (q) => {
+      if (id) {
+        const [p] = await q('SELECT id FROM productos WHERE id = ? AND local_id = ? AND activo = 1 FOR UPDATE', [id, yo.local_id]);
+        if (!p) return 0;
+        await q('UPDATE productos SET categoria_id = ?, nombre = ?, descripcion = ?, precio = ? WHERE id = ?', [...datos, id]);
+      }
+      const producto = id || (await q('INSERT INTO productos (categoria_id, nombre, descripcion, precio, local_id) VALUES (?, ?, ?, ?, ?)', [...datos, yo.local_id])).insertId;
+      const actuales = (await q('SELECT id FROM variantes WHERE producto_id = ?', [producto])).map((v) => v.id);
+      for (const v of actuales) if (!opciones.some((o) => o.id === v)) await q('DELETE FROM variantes WHERE id = ?', [v]);
+      for (const o of opciones) {
+        if (actuales.includes(o.id)) await q('UPDATE variantes SET nombre = ?, extra = ? WHERE id = ?', [o.nombre, o.extra, o.id]);
+        else await q('INSERT INTO variantes (producto_id, nombre, extra) VALUES (?, ?, ?)', [producto, o.nombre, o.extra]);
+      }
+      return producto;
     });
   } catch (e) {
     return fallo(e);
   }
-  revalidatePath('/panel/menu');
-  return { ok: 'Producto creado.' };
+  if (!guardado) return { error: 'Ese producto ya no existe.' };
+  revalidatePath('/panel/menu', 'layout');
+  redirect(id ? '/panel/menu' : `/panel/menu/${guardado}`);
 }
 
-export async function guardarPrecio(_, form) {
+export async function subirFoto(productoId, form) {
   const yo = await exigirRol('dueno');
-  const precio = leerPrecio(form.get('precio'));
-  if (precio === null) return { error: 'Precio no válido.' };
+  const archivo = form.get('foto');
+  if (!(archivo instanceof Blob) || archivo.size > MAX_BYTES_FOTO) return { error: 'La foto es demasiado grande.' };
+  const datos = Buffer.from(await archivo.arrayBuffer());
+  if (!esJpeg(datos)) return { error: 'Esa foto no es válida.' };
   try {
-    await consultar('UPDATE productos SET precio = ? WHERE id = ? AND local_id = ?', [precio, numero(form, 'id'), yo.local_id]);
+    const r = await transaccion(async (q) => {
+      const [p] = await q('SELECT id FROM productos WHERE id = ? AND local_id = ? AND activo = 1 FOR UPDATE', [Number(productoId) || 0, yo.local_id]);
+      if (!p) return { error: 'Ese producto ya no existe.' };
+      const [{ n }] = await q('SELECT COUNT(*) AS n FROM fotos WHERE producto_id = ?', [p.id]);
+      if (n >= MAX_FOTOS) return { error: `Máximo ${MAX_FOTOS} fotos por producto.` };
+      await q('INSERT INTO fotos (producto_id, datos) VALUES (?, ?)', [p.id, datos]);
+      return { ok: 'Foto agregada.' };
+    });
+    revalidatePath('/panel/menu', 'layout');
+    return r;
   } catch (e) {
     return fallo(e);
   }
-  revalidatePath('/panel/menu');
-  return { ok: 'Precio guardado.' };
+}
+
+export async function quitarFoto(id) {
+  const yo = await exigirRol('dueno');
+  try {
+    await consultar('DELETE f FROM fotos f JOIN productos p ON p.id = f.producto_id WHERE f.id = ? AND p.local_id = ?', [Number(id) || 0, yo.local_id]);
+    revalidatePath('/panel/menu', 'layout');
+    return { ok: 'Foto quitada.' };
+  } catch (e) {
+    return fallo(e);
+  }
 }
 
 export async function alternarProducto(form) {
@@ -82,32 +108,6 @@ export async function quitarProducto(form) {
   const yo = await exigirRol('dueno');
   await consultar('UPDATE productos SET activo = 0 WHERE id = ? AND local_id = ?', [numero(form, 'id'), yo.local_id]);
   revalidatePath('/panel/menu');
-}
-
-export async function crearMesa(_, form) {
-  const yo = await exigirRol('dueno');
-  const nombre = texto(form, 'nombre', 40);
-  if (!nombre) return { error: 'Escribe el nombre o número de la mesa.' };
-  try {
-    const cabe = await transaccion(async (q) => {
-      const [l] = await q('SELECT p.max_mesas FROM locales l JOIN planes p ON p.codigo = l.plan WHERE l.id = ? FOR UPDATE', [yo.local_id]);
-      const [{ n }] = await q('SELECT COUNT(*) AS n FROM mesas WHERE local_id = ? AND activa = 1', [yo.local_id]);
-      if (!dentroDelLimite(n, l.max_mesas)) return false;
-      await q('INSERT INTO mesas (local_id, nombre, token) VALUES (?, ?, ?)', [yo.local_id, nombre, randomBytes(16).toString('hex')]);
-      return true;
-    });
-    if (!cabe) return { error: 'Tu plan no permite más mesas.' };
-  } catch (e) {
-    return fallo(e);
-  }
-  revalidatePath('/panel/mesas');
-  return { ok: 'Mesa creada.' };
-}
-
-export async function quitarMesa(form) {
-  const yo = await exigirRol('dueno');
-  await consultar('UPDATE mesas SET activa = 0 WHERE id = ? AND local_id = ?', [numero(form, 'id'), yo.local_id]);
-  revalidatePath('/panel/mesas');
 }
 
 export async function cambiarEstado(id, desde, hasta) {

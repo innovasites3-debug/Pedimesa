@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { armarPedido, leerPrecio, opciones, puedeCambiar } from '../lib/pedidos.js';
+import { armarPedido, esJpeg, leerOpciones, leerPrecio, mesasNuevas, opciones, puedeCambiar } from '../lib/pedidos.js';
 
 const productos = [
   { id: 1, nombre: 'Café', precio: '5500.50', disponible: 1 },
@@ -32,4 +32,22 @@ test('estados por rol', () => {
   assert.equal(puedeCambiar('mozo', 'entregado', 'cobrado'), true);
   assert.equal(puedeCambiar('dueno', 'nuevo', 'cobrado'), false);
   assert.equal(puedeCambiar('dueno', 'cobrado', 'nuevo'), false);
+});
+
+test('opciones del producto', () => {
+  assert.deepEqual(leerOpciones(['7', '', ''], ['Grande', 'Chico', ''], ['2000', '', '']).opciones,
+    [{ id: 7, nombre: 'Grande', extra: '2000.00' }, { id: 0, nombre: 'Chico', extra: '0.00' }]);
+  assert.ok(leerOpciones([''], [''], ['500']).error);
+  assert.ok(leerOpciones([''], ['Grande'], ['-5']).error);
+});
+
+test('mesas nuevas sin repetir las existentes', () => {
+  assert.deepEqual(mesasNuevas([], 2), ['Mesa 1', 'Mesa 2']);
+  assert.deepEqual(mesasNuevas(['Mesa 2', 'Barra'], 4), ['Mesa 1', 'Mesa 3']);
+  assert.deepEqual(mesasNuevas(['Mesa 1'], 1), []);
+});
+
+test('solo acepta JPEG', () => {
+  assert.ok(esJpeg(Buffer.from([0xff, 0xd8, 0xff, 0xe0])));
+  assert.equal(esJpeg(Buffer.from('<svg></svg>')), false);
 });
