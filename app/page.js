@@ -1,8 +1,9 @@
 export default function Home() {
   return (
-    <main style={{ padding: '4rem 1.5rem', textAlign: 'center' }}>
+    <main>
       <h1>Pedimesa</h1>
-      <p>La aplicación está en marcha.</p>
+      <p>Pedidos por QR y club de clientes para bares, restaurantes y cafés.</p>
+      <p><a href="/login">Iniciar sesión</a></p>
     </main>
   );
 }
