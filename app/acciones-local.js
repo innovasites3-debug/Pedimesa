@@ -2,10 +2,13 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { after } from 'next/server';
+import { huella } from '../lib/claves.js';
 import { consultar, transaccion } from '../lib/db.js';
+import { notificar } from '../lib/notificar.js';
 import { cargarMenu } from '../lib/menu.js';
-import { armarPedido, esJpeg, leerOpciones, leerPrecio, MAX_BYTES_FOTO, MAX_FOTOS, puedeCambiar } from '../lib/pedidos.js';
-import { exigirRol } from '../lib/sesion.js';
+import { armarPedido, esJpeg, leerOpciones, leerPrecio, MAX_BYTES_FOTO, MAX_FOTOS, puedeCambiar, suscripcionValida } from '../lib/pedidos.js';
+import { exigirRol, huellaSesion } from '../lib/sesion.js';
 
 const texto = (form, campo, max) => String(form.get(campo) || '').trim().slice(0, max);
 const numero = (form, campo) => Number(form.get(campo)) || 0;
@@ -136,7 +139,7 @@ export async function tomarPedido(mesaId, clave, solicitud, nota) {
   const yo = await exigirRol('dueno', 'mozo');
   if (!/^[0-9a-f]{32}$/.test(String(clave))) return { error: 'Recarga la página e inténtalo de nuevo.' };
   try {
-    const [mesa] = await consultar('SELECT id FROM mesas WHERE id = ? AND local_id = ? AND activa = 1', [Number(mesaId) || 0, yo.local_id]);
+    const [mesa] = await consultar('SELECT id, nombre FROM mesas WHERE id = ? AND local_id = ? AND activa = 1', [Number(mesaId) || 0, yo.local_id]);
     if (!mesa) return { error: 'Esa mesa ya no está activa.' };
     const [ya] = await consultar('SELECT id FROM pedidos WHERE clave = ? AND local_id = ?', [clave, yo.local_id]);
     if (ya) return { ok: `El pedido #${ya.id} ya había llegado a cocina. Si lo cambiaste después, revísalo en Pedidos.` };
@@ -154,7 +157,22 @@ export async function tomarPedido(mesaId, clave, solicitud, nota) {
       }
       return p.insertId;
     });
+    after(() => notificar(yo.local_id, { tipo: 'pedido', id, titulo: mesa.nombre, texto: `Pedido nuevo #${id}` }));
     return { ok: `Pedido #${id} enviado a cocina.` };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+// Va atada a la sesión: al cerrarla, ese dispositivo deja de recibir avisos.
+export async function suscribir(s) {
+  await exigirRol('dueno', 'mozo', 'cocina');
+  if (!suscripcionValida(s)) return { error: 'Este navegador no admite notificaciones.' };
+  const datos = JSON.stringify({ endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } });
+  try {
+    const sesion = await huellaSesion();
+    await consultar('INSERT INTO suscripciones (huella, sesion, datos) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE sesion = ?, datos = ?', [huella(s.endpoint), sesion, datos, sesion, datos]);
+    return { ok: true };
   } catch (e) {
     return fallo(e);
   }

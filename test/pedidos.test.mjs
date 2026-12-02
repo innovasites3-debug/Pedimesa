@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { armarPedido, esJpeg, leerOpciones, leerPrecio, mesasNuevas, opciones, puedeCambiar } from '../lib/pedidos.js';
+import { armarPedido, esJpeg, leerOpciones, leerPrecio, mesasNuevas, opciones, pendientes, puedeCambiar, suscripcionValida } from '../lib/pedidos.js';
 
 const productos = [
   { id: 1, nombre: 'Café', precio: '5500.50', disponible: 1 },
@@ -50,4 +50,21 @@ test('mesas nuevas sin repetir las existentes', () => {
 test('solo acepta JPEG', () => {
   assert.ok(esJpeg(Buffer.from([0xff, 0xd8, 0xff, 0xe0])));
   assert.equal(esJpeg(Buffer.from('<svg></svg>')), false);
+});
+
+test('cada rol recibe lo suyo', () => {
+  const d = { pedidos: [{ id: 1, estado: 'nuevo', mesa: 'M1' }, { id: 2, estado: 'preparacion', mesa: 'M2' }], avisos: [{ id: 5, tipo: 'cuenta', mesa: 'M1' }] };
+  assert.deepEqual(pendientes('cocina', d).map((p) => p.clave), ['pedido-1']);
+  assert.deepEqual(pendientes('mozo', d).map((p) => p.clave), ['aviso-5']);
+  assert.deepEqual(pendientes('dueno', d).map((p) => p.clave), ['pedido-1', 'aviso-5']);
+});
+
+test('solo servicios de push conocidos', () => {
+  const keys = { p256dh: 'BNcRdreALRFXTkOOUHK1', auth: 'tBHItJI5svbpez7KI4CCXg' };
+  assert.ok(suscripcionValida({ endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys }));
+  assert.ok(suscripcionValida({ endpoint: 'https://web.push.apple.com/abc', keys }));
+  for (const endpoint of ['http://fcm.googleapis.com/x', 'https://127.0.0.1/x', 'https://evilfcm.googleapis.com/x', 'https://fcm.googleapis.com.malo.com/x', 'https://fcm.googleapis.com:8443/x', 'x']) {
+    assert.equal(suscripcionValida({ endpoint, keys }), false);
+  }
+  assert.equal(suscripcionValida(null), false);
 });

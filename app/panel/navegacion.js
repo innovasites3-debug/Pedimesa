@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { salir } from '../acciones.js';
 import { ROL } from '../../lib/formato.js';
 
@@ -5,11 +6,11 @@ export default function Navegacion({ yo }) {
   return (
     <>
       <nav>
-        <a href="/panel">Pedidos</a>
-        <a href="/panel/menu">Menú</a>
-        {yo.rol !== 'cocina' && <a href="/panel/mesas">Mesas</a>}
-        {yo.rol === 'dueno' && <a href="/panel/equipo">Equipo</a>}
-        <a href="/clave">Contraseña</a>
+        <Link href="/panel">Pedidos</Link>
+        <Link href="/panel/menu">Menú</Link>
+        {yo.rol !== 'cocina' && <Link href="/panel/mesas">Mesas</Link>}
+        {yo.rol === 'dueno' && <Link href="/panel/equipo">Equipo</Link>}
+        <Link href="/clave">Contraseña</Link>
       </nav>
       <div className="fila no-imprimir">
         <span>{yo.local} · {yo.nombre} ({ROL[yo.rol]})</span>

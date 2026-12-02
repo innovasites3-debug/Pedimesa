@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import EditorFotos from './editor-fotos.js';
 import FormularioProducto from '../formulario-producto.js';
@@ -18,7 +19,7 @@ export default async function Producto({ params }) {
       <EditorFotos productoId={id} fotos={fotos.filter((f) => f.producto_id === id)} />
       <h2>Datos</h2>
       <FormularioProducto categorias={categorias} producto={producto} variantes={variantes.filter((v) => v.producto_id === id)} />
-      <p><a href="/panel/menu">Volver al menú</a></p>
+      <p><Link href="/panel/menu">Volver al menú</Link></p>
     </main>
   );
 }

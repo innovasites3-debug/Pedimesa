@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { headers } from 'next/headers';
 import QRCode from 'qrcode';
 import Navegacion from '../navegacion.js';
@@ -18,7 +19,7 @@ export default async function Mesas() {
         <div className="tarjeta" key={m.id}>
           <h3>{m.nombre}</h3>
           {yo.rol === 'dueno' && <img className="qr" src={m.qr} alt={`Código QR de ${m.nombre}`} />}
-          <p className="no-imprimir"><a className="boton" href={`/panel/mesas/${m.id}`}>Tomar pedido</a></p>
+          <p className="no-imprimir"><Link className="boton" href={`/panel/mesas/${m.id}`}>Tomar pedido</Link></p>
         </div>
       ))}</div>
       {lista.length === 0 && <p>Todavía no hay mesas asignadas a este local.</p>}

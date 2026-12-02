@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import Formulario from '../../formulario.js';
 import FormularioProducto from './formulario-producto.js';
 import Navegacion from '../navegacion.js';
@@ -25,7 +26,7 @@ export default async function Menu() {
               {p.descripcion && <p>{p.descripcion}</p>}
               {variantes.filter((v) => v.producto_id === p.id).map((v) => <p key={v.id}>· {v.nombre}{Number(v.extra) > 0 && ` (+${dinero(v.extra)})`}</p>)}
               <div className="grupo">
-                {dueno && <a className="boton" href={`/panel/menu/${p.id}`}>Modificar</a>}
+                {dueno && <Link className="boton" href={`/panel/menu/${p.id}`}>Modificar</Link>}
                 <form action={alternarProducto}>
                   <input type="hidden" name="id" value={p.id} />
                   <button className="claro">{p.disponible ? 'Marcar agotado' : 'Agotado: volver a ofrecer'}</button>
