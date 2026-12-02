@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { atenderAviso, cambiarEstado } from '../acciones-local.js';
+import { textoFallo } from '../fallo.js';
 import { opciones } from '../../lib/pedidos.js';
 import { dinero, ESTADO } from '../../lib/formato.js';
 
@@ -51,8 +52,8 @@ export default function Tablero({ rol }) {
       const r = await accion();
       await cargar();
       if (r?.error) setError(r.error);
-    } catch {
-      setError('No se pudo completar. Inténtalo de nuevo.');
+    } catch (e) {
+      setError(textoFallo(e, 'No se pudo completar. Inténtalo de nuevo.'));
     }
   }
 

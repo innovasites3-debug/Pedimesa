@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { tomarPedido } from '../../../acciones-local.js';
+import { textoFallo } from '../../../fallo.js';
 import { dinero } from '../../../../lib/formato.js';
 
 function Producto({ p, opciones, agregar, ocupado }) {
@@ -53,8 +54,8 @@ export default function PantallaPedido({ mesaId, categorias, productos, variante
         setCarrito([]);
         setNota('');
       }
-    } catch {
-      setMensaje({ error: 'Sin conexión. Vuelve a tocar Enviar: si ya llegó, no se duplica.' });
+    } catch (e) {
+      setMensaje({ error: textoFallo(e, 'Sin conexión. Vuelve a tocar Enviar: si ya llegó, no se duplica.') });
     }
     setOcupado(false);
   }

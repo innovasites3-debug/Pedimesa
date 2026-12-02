@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { avisar } from '../../acciones-cliente.js';
+import { textoFallo } from '../../fallo.js';
 
 export default function Avisos({ token }) {
   const [mensaje, setMensaje] = useState(null);
@@ -11,8 +12,8 @@ export default function Avisos({ token }) {
     setOcupado(true);
     try {
       setMensaje(await avisar(token, tipo));
-    } catch {
-      setMensaje({ error: 'Sin conexión. Inténtalo de nuevo.' });
+    } catch (e) {
+      setMensaje({ error: textoFallo(e, 'Sin conexión. Inténtalo de nuevo.') });
     }
     setOcupado(false);
   }
