@@ -1,11 +1,10 @@
 'use server';
 
-import { randomBytes } from 'node:crypto';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { consultar, hayBase, transaccion } from '../lib/db.js';
 import { cifrar, claveTemporal, coincide, datosUsuario, dentroDelLimite, localHabilitado, mismoTexto } from '../lib/claves.js';
-import { mesasNuevas } from '../lib/pedidos.js';
+import { ajustarMesas, Aviso, leerMesas } from '../lib/mesas.js';
 import { abrirSesion, cerrarSesion, exigirRol, usuarioActual } from '../lib/sesion.js';
 
 const PLANES = ['estandar', 'premium', 'empresa'];
@@ -69,26 +68,6 @@ export async function instalar(_, form) {
   redirect('/login');
 }
 
-// Agrega mesas hasta el total; nunca quita ni cambia las que ya tienen QR.
-async function completarMesas(q, localId, total) {
-  const actuales = (await q('SELECT nombre FROM mesas WHERE local_id = ? AND activa = 1', [localId])).map((m) => m.nombre);
-  if (total < actuales.length) return 'Las mesas ya creadas no se quitan, para que sus QR sigan funcionando.';
-  if (total === actuales.length) return null;
-  const [p] = await q('SELECT p.max_mesas FROM locales l JOIN planes p ON p.codigo = l.plan WHERE l.id = ?', [localId]);
-  if (!dentroDelLimite(total - 1, p.max_mesas)) return `Ese plan permite hasta ${p.max_mesas} mesas.`;
-  for (const nombre of mesasNuevas(actuales, total)) {
-    await q('INSERT INTO mesas (local_id, nombre, token) VALUES (?, ?, ?)', [localId, nombre, randomBytes(16).toString('hex')]);
-  }
-  return null;
-}
-
-const leerMesas = (form) => {
-  const n = Number(form.get('mesas'));
-  return Number.isInteger(n) && n >= 0 && n <= 300 ? n : null;
-};
-
-class Aviso extends Error {}
-
 export async function crearLocal(_, form) {
   await exigirRol('superadmin');
   const d = datosUsuario(form);
@@ -98,21 +77,20 @@ export async function crearLocal(_, form) {
   const mesas = leerMesas(form);
   if (!local || local.length > 120) return { error: 'Escribe el nombre del local.' };
   if (!PLANES.includes(plan)) return { error: 'Elige un plan.' };
-  if (!mesas) return { error: 'Escribe cuántas mesas tiene, entre 1 y 300.' };
+  if (mesas === null) return { error: 'La cantidad de mesas va de 0 a 300.' };
   const clave = claveTemporal();
   try {
     const hash = await cifrar(clave);
     await transaccion(async (q) => {
       const r = await q('INSERT INTO locales (nombre, plan, prueba_hasta) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 14 DAY))', [local, plan]);
       await q("INSERT INTO usuarios (local_id, nombre, correo, clave, rol, debe_cambiar) VALUES (?, ?, ?, ?, 'dueno', 1)", [r.insertId, d.nombre, d.correo, hash]);
-      const error = await completarMesas(q, r.insertId, mesas);
-      if (error) throw new Aviso(error);
+      await ajustarMesas(q, r.insertId, mesas);
     });
   } catch (e) {
     return e instanceof Aviso ? { error: e.message } : explicar(e);
   }
   revalidatePath('/admin');
-  return { ok: `Local creado con ${mesas} mesas. Contraseña temporal de ${d.correo}: ${clave}` };
+  return { ok: `Local creado. Contraseña temporal de ${d.correo}: ${clave}` };
 }
 
 export async function cambiarLocal(_, form) {
@@ -128,8 +106,7 @@ export async function cambiarLocal(_, form) {
       const [l] = await q('SELECT id FROM locales WHERE id = ? FOR UPDATE', [id]);
       if (!l) throw new Aviso('Ese local ya no existe.');
       await q('UPDATE locales SET plan = ?, estado = ? WHERE id = ?', [plan, estado, id]);
-      const error = await completarMesas(q, id, mesas);
-      if (error) throw new Aviso(error);
+      await ajustarMesas(q, id, mesas);
     });
   } catch (e) {
     return e instanceof Aviso ? { error: e.message } : explicar(e);

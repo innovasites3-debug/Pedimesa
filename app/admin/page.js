@@ -23,7 +23,7 @@ export default async function Admin() {
               <input type="hidden" name="id" value={l.id} />
               <select name="plan" aria-label="Plan" defaultValue={l.plan}>{opciones}</select>
               <select name="estado" aria-label="Estado" defaultValue={l.estado}>{ESTADOS.map((e) => <option key={e}>{e}</option>)}</select>
-              <input name="mesas" type="number" aria-label="Cantidad de mesas" min={l.mesas} max="300" defaultValue={l.mesas} required />
+              <input name="mesas" type="number" aria-label="Cantidad de mesas" min="0" max="300" defaultValue={l.mesas} required />
             </Formulario></td>
           </tr>
         ))}</tbody>
@@ -32,7 +32,7 @@ export default async function Admin() {
       <Formulario accion={crearLocal} boton="Crear local">
         <label>Nombre del local<input name="local" required /></label>
         <label>Plan<select name="plan">{opciones}</select></label>
-        <label>Cantidad de mesas<input name="mesas" type="number" min="1" max="300" required /></label>
+        <label>Cantidad de mesas (opcional: si lo dejas vacío, la elige el dueño)<input name="mesas" type="number" min="0" max="300" /></label>
         <label>Nombre del dueño<input name="nombre" required /></label>
         <label>Correo del dueño<input name="correo" type="email" required /></label>
       </Formulario>

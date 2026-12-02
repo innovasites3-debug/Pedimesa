@@ -7,6 +7,7 @@ import { huella } from '../lib/claves.js';
 import { consultar, transaccion } from '../lib/db.js';
 import { notificar } from '../lib/notificar.js';
 import { cargarMenu } from '../lib/menu.js';
+import { ajustarMesas, Aviso, leerMesas } from '../lib/mesas.js';
 import { armarPedido, esJpeg, leerOpciones, leerPrecio, MAX_BYTES_FOTO, MAX_FOTOS, puedeCambiar, suscripcionValida } from '../lib/pedidos.js';
 import { exigirRol, huellaSesion } from '../lib/sesion.js';
 
@@ -111,6 +112,19 @@ export async function quitarProducto(form) {
   const yo = await exigirRol('dueno');
   await consultar('UPDATE productos SET activo = 0 WHERE id = ? AND local_id = ?', [numero(form, 'id'), yo.local_id]);
   revalidatePath('/panel/menu');
+}
+
+export async function elegirMesas(_, form) {
+  const yo = await exigirRol('dueno');
+  const total = leerMesas(form);
+  if (!total) return { error: 'Escribe una cantidad entre 1 y 300.' };
+  try {
+    await transaccion((q) => ajustarMesas(q, yo.local_id, total));
+  } catch (e) {
+    return e instanceof Aviso ? { error: e.message } : fallo(e);
+  }
+  revalidatePath('/panel/mesas');
+  return { ok: `Listo: ${total} mesas.` };
 }
 
 export async function cambiarEstado(id, desde, hasta) {
