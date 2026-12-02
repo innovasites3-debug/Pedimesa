@@ -79,28 +79,33 @@ export async function crearLocal(_, form) {
   if (!PLANES.includes(plan)) return { error: 'Elige un plan.' };
   if (mesas === null) return { error: 'La cantidad de mesas va de 0 a 300.' };
   const clave = claveTemporal();
+  let id;
   try {
     const hash = await cifrar(clave);
-    await transaccion(async (q) => {
+    id = await transaccion(async (q) => {
       const r = await q('INSERT INTO locales (nombre, plan, prueba_hasta) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 14 DAY))', [local, plan]);
       await q("INSERT INTO usuarios (local_id, nombre, correo, clave, rol, debe_cambiar) VALUES (?, ?, ?, ?, 'dueno', 1)", [r.insertId, d.nombre, d.correo, hash]);
       await ajustarMesas(q, r.insertId, mesas);
+      return r.insertId;
     });
   } catch (e) {
     return e instanceof Aviso ? { error: e.message } : explicar(e);
   }
   revalidatePath('/admin', 'layout');
-  return { ok: `Local creado. Contraseña temporal de ${d.correo}: ${clave}` };
+  return { creado: { id, local, correo: d.correo, clave } };
 }
 
-// Solo plan y estado: las mesas las maneja el dueño y nunca se tocan desde aquí.
+// Plan, estado y fin de la prueba: las mesas las maneja el dueño y nunca se tocan desde aquí.
 export async function cambiarLocal(_, form) {
   await exigirRol('superadmin');
   const plan = String(form.get('plan') || '');
   const estado = String(form.get('estado') || '');
+  const prueba = String(form.get('prueba') || '');
   if (!PLANES.includes(plan) || !ESTADOS.includes(estado)) return { error: 'Revisa el plan y el estado.' };
+  if (prueba && !/^20\d\d-\d\d-\d\d$/.test(prueba)) return { error: 'Revisa la fecha de fin de la prueba.' };
   try {
-    await consultar('UPDATE locales SET plan = ?, estado = ? WHERE id = ?', [plan, estado, Number(form.get('id')) || 0]);
+    // La prueba dura hasta el final de ese día en Bogotá (05:00 UTC del día siguiente).
+    await consultar('UPDATE locales SET plan = ?, estado = ?, prueba_hasta = IF(? = \'\', NULL, DATE_ADD(?, INTERVAL 104399 SECOND)) WHERE id = ?', [plan, estado, prueba, prueba || '2000-01-01', Number(form.get('id')) || 0]);
   } catch (e) {
     return explicar(e);
   }

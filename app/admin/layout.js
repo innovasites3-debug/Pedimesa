@@ -8,7 +8,7 @@ export default async function AdminLayout({ children }) {
   const yo = await usuarioActual();
   if (yo?.rol !== 'superadmin') return children;
   return (
-    <Marco clase="innova" cabecera={<LogoInnova />} detalle={`Pedimesa · ${yo.nombre}`} enlaces={[['/admin', 'Resumen'], ['/admin/locales', 'Locales'], ['/clave', 'Contraseña']]}>
+    <Marco clase="innova" cabecera={<LogoInnova />} detalle={`Pedimesa · ${yo.nombre}`} enlaces={[['/admin', 'Resumen'], ['/admin/locales', 'Locales'], ['/admin/locales/nuevo', 'Nuevo local'], ['/admin/informes', 'Informes'], ['/clave', 'Contraseña']]}>
       {children}
     </Marco>
   );
