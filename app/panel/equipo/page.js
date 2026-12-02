@@ -1,5 +1,4 @@
 import Formulario from '../../formulario.js';
-import Navegacion from '../navegacion.js';
 import { crearEmpleado } from '../../acciones.js';
 import { ROL } from '../../../lib/formato.js';
 import { consultar } from '../../../lib/db.js';
@@ -10,7 +9,6 @@ export default async function Equipo() {
   const equipo = await consultar('SELECT id, nombre, correo, rol FROM usuarios WHERE local_id = ? AND activo = 1', [yo.local_id]);
   return (
     <main>
-      <Navegacion yo={yo} />
       <h1>Equipo</h1>
       <p>Plan {yo.plan} ({yo.estado})</p>
       <div className="tabla"><table>

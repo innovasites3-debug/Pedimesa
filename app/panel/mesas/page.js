@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { headers } from 'next/headers';
 import QRCode from 'qrcode';
 import Formulario from '../../formulario.js';
-import Navegacion from '../navegacion.js';
 import { elegirMesas } from '../../acciones-local.js';
 import { consultar } from '../../../lib/db.js';
 import { MAX_MESAS } from '../../../lib/mesas.js';
@@ -17,7 +16,6 @@ export default async function Mesas() {
   const lista = await Promise.all(mesas.map(async (m) => ({ ...m, qr: await QRCode.toDataURL(`${base}/m/${m.token}`, { margin: 1, width: 320 }) })));
   return (
     <main>
-      <Navegacion yo={yo} />
       <h1>Mesas</h1>
       {yo.rol === 'dueno' && (
         <Formulario accion={elegirMesas} boton="Guardar cantidad" key={lista.length}>

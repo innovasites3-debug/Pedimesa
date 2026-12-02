@@ -3,6 +3,7 @@ import Fotos from '../../fotos.js';
 import Avisos from './avisos.js';
 import { hayBase } from '../../../lib/db.js';
 import { dinero } from '../../../lib/formato.js';
+import { cargarMarca } from '../../../lib/local.js';
 import { cargarMenu, mesaPorToken } from '../../../lib/menu.js';
 
 export const dynamic = 'force-dynamic';
@@ -12,8 +13,10 @@ export default async function Mesa({ params }) {
   const mesa = hayBase() ? await mesaPorToken(token) : null;
   if (!mesa) notFound();
   const { categorias, productos, variantes, fotos } = await cargarMenu(mesa.local_id);
+  const marca = await cargarMarca(mesa.local_id);
   return (
-    <main>
+    <main style={marca.estilo}>
+      {marca.logo && <img className="logo-carta" src={marca.logo} alt={mesa.local} />}
       <h1>{mesa.local}</h1>
       <p>{mesa.nombre} · Mira la carta; un camarero pasará a tomar tu pedido.</p>
       <Avisos token={token} />

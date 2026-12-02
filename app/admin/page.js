@@ -1,6 +1,7 @@
 import Formulario from '../formulario.js';
+import Link from 'next/link';
 import Refrescar from './refrescar.js';
-import { cambiarLocal, crearLocal, salir } from '../acciones.js';
+import { cambiarLocal, crearLocal } from '../acciones.js';
 import { consultar } from '../../lib/db.js';
 import { exigirRol } from '../../lib/sesion.js';
 
@@ -13,14 +14,14 @@ export default async function Admin() {
      FROM locales l JOIN planes p ON p.codigo = l.plan ORDER BY l.id DESC`);
   const opciones = planes.map((p) => <option key={p.codigo} value={p.codigo}>{p.nombre}</option>);
   return (
-    <main>
+    <main className="ancho">
       <Refrescar />
       <h1>Locales</h1>
       <div className="tabla"><table>
         <thead><tr><th>Local</th><th>Mesas</th><th>Plan y estado</th></tr></thead>
         <tbody>{locales.map((l) => (
           <tr key={l.id}>
-            <td>{l.nombre}</td>
+            <td><Link href={`/admin/locales/${l.id}`}>{l.nombre}</Link></td>
             <td>{l.mesas} {l.max_mesas === null ? '(sin límite)' : `de ${l.max_mesas}`}</td>
             <td><Formulario accion={cambiarLocal} boton="Guardar" key={`${l.plan}-${l.estado}`}>
               <input type="hidden" name="id" value={l.id} />
@@ -38,8 +39,6 @@ export default async function Admin() {
         <label>Nombre del dueño<input name="nombre" required /></label>
         <label>Correo del dueño<input name="correo" type="email" required /></label>
       </Formulario>
-      <p><a href="/clave">Cambiar contraseña</a></p>
-      <form action={salir}><button>Cerrar sesión</button></form>
     </main>
   );
 }

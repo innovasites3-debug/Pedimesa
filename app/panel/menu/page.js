@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import Formulario from '../../formulario.js';
 import FormularioProducto from './formulario-producto.js';
-import Navegacion from '../navegacion.js';
 import { alternarProducto, crearCategoria, quitarProducto } from '../../acciones-local.js';
 import Fotos from '../../fotos.js';
 import { cargarMenu } from '../../../lib/menu.js';
@@ -14,7 +13,6 @@ export default async function Menu() {
   const dueno = yo.rol === 'dueno';
   return (
     <main>
-      <Navegacion yo={yo} />
       <h1>Menú</h1>
       {categorias.map((c) => (
         <section key={c.id}>
