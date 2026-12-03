@@ -38,7 +38,7 @@ export default function NuevoLocal({ planes }) {
   }
 
   return (
-    <form className="nuevo" onSubmit={alEnviar}>
+    <form className="pasos-form" onSubmit={alEnviar}>
       <div className="pasos">
         <section className="tarjeta">
           <h2><span className="paso">1</span>El local</h2>

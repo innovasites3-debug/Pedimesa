@@ -53,18 +53,24 @@ export default function EditorFotos({ productoId, fotos }) {
 
   return (
     <>
-      <h2>Fotos ({fotos.length} de {MAX_FOTOS})</h2>
-      <div className="grupo">
+      <h2 className="fila"><span>Fotos</span><small>{fotos.length} de {MAX_FOTOS}</small></h2>
+      <p className="ayuda">La primera es la portada en la carta.</p>
+      <div className="galeria">
         {fotos.map((f, n) => (
-          <div className="fotos" key={f.id}>
+          <figure key={f.id}>
             <img src={`/api/foto/${f.id}`} alt={`Foto ${n + 1}`} />
-            <button className="claro" disabled={ocupado} aria-label={`Quitar foto ${n + 1}`} onClick={() => quitar(f.id)}>×</button>
-          </div>
+            {n === 0 && <figcaption className="insignia marca">Portada</figcaption>}
+            <button className="quitar-foto" disabled={ocupado} aria-label={`Quitar foto ${n + 1}`} onClick={() => quitar(f.id)}>×</button>
+          </figure>
         ))}
+        {fotos.length < MAX_FOTOS && (
+          <label className="subir-foto">
+            <span aria-hidden="true">+</span>
+            {fotos.length ? 'Agregar' : 'Agregar fotos'}
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={ocupado} onChange={subir} />
+          </label>
+        )}
       </div>
-      {fotos.length < MAX_FOTOS && (
-        <label>Agregar fotos<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={ocupado} onChange={subir} /></label>
-      )}
       {ocupado && <p>Un momento…</p>}
       {mensaje && <p role="alert" className={mensaje.error ? 'error' : 'ok'}>{mensaje.error || mensaje.ok}</p>}
     </>

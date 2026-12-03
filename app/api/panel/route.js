@@ -6,7 +6,7 @@ export async function GET() {
   if (!yo?.local_id || yo.debe_cambiar) return Response.json({ error: 'Sin sesión' }, { status: 401 });
   const abiertos = "p.local_id = ? AND p.estado IN ('nuevo', 'preparacion', 'entregado')";
   const pedidos = await consultar(
-    `SELECT p.id, p.estado, p.nota, p.total, m.nombre AS mesa, TIMESTAMPDIFF(MINUTE, p.creado, NOW()) AS minutos
+    `SELECT p.id, p.mesa_id, p.estado, p.nota, p.total, m.nombre AS mesa, TIMESTAMPDIFF(MINUTE, p.creado, NOW()) AS minutos
      FROM pedidos p JOIN mesas m ON m.id = p.mesa_id WHERE ${abiertos} ORDER BY p.id`,
     [yo.local_id],
   );
@@ -15,7 +15,7 @@ export async function GET() {
     [yo.local_id],
   );
   const avisos = await consultar(
-    `SELECT a.id, a.tipo, m.nombre AS mesa FROM avisos a JOIN mesas m ON m.id = a.mesa_id
+    `SELECT a.id, a.mesa_id, a.tipo, m.nombre AS mesa FROM avisos a JOIN mesas m ON m.id = a.mesa_id
      WHERE a.local_id = ? AND a.atendido = 0 ORDER BY a.id`,
     [yo.local_id],
   );

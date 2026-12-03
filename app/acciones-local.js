@@ -111,7 +111,8 @@ export async function alternarProducto(form) {
 export async function quitarProducto(form) {
   const yo = await exigirRol('dueno');
   await consultar('UPDATE productos SET activo = 0 WHERE id = ? AND local_id = ?', [numero(form, 'id'), yo.local_id]);
-  revalidatePath('/panel/menu');
+  revalidatePath('/panel/menu', 'layout');
+  redirect('/panel/menu');
 }
 
 export async function elegirMesas(_, form) {

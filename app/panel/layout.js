@@ -1,3 +1,5 @@
+import '../vidrio.js';
+import './panel.css';
 import Marco from '../marco.js';
 import Vigilante from './vigilante.js';
 import { ROL } from '../../lib/formato.js';
@@ -11,7 +13,7 @@ export default async function PanelLayout({ children }) {
   const [{ publicKey }, marca, funciones] = await Promise.all([clavesPush(), cargarMarca(yo.local_id), cargarFunciones(yo.local_id)]);
   const dueno = yo.rol === 'dueno';
   const enlaces = [
-    ['/panel', 'Pedidos'],
+    ['/panel', yo.rol === 'cocina' ? 'Cocina' : 'Pedidos'],
     ['/panel/menu', 'Menú'],
     yo.rol !== 'cocina' && ['/panel/mesas', 'Mesas'],
     dueno && ['/panel/equipo', 'Equipo'],
@@ -19,7 +21,7 @@ export default async function PanelLayout({ children }) {
     ['/clave', 'Contraseña'],
   ].filter(Boolean);
   return (
-    <Marco titulo={yo.local} detalle={`${yo.nombre} · ${ROL[yo.rol]}`} logo={marca.logo} estilo={marca.estilo} enlaces={enlaces}>
+    <Marco clase="vidrio" titulo={yo.local} detalle={`${yo.nombre} · ${ROL[yo.rol]}`} logo={marca.logo} estilo={marca.estilo} enlaces={enlaces}>
       <Vigilante usuario={yo.id} rol={yo.rol} clavePublica={publicKey}>{children}</Vigilante>
     </Marco>
   );

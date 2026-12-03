@@ -1,0 +1,139 @@
+/* Pantallas del panel de cada local, sobre el estilo de vidrio. */
+.vidrio .avisos-panel { max-width: 1280px; margin: 0; padding: 0 1.5rem 1rem; }
+.vidrio .flotantes .tarjeta { margin: 0 0 .5rem; }
+.insignia.alerta { background: color-mix(in srgb, #f5b400 25%, transparent); border-color: #f5b40080; }
+
+/* Pedidos y cocina */
+.avisos-mesa { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.vidrio .avisos-mesa .tarjeta { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 1rem; }
+.tablero { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.tablero.cocina { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.columna { display: grid; gap: 14px; padding: 14px; border-radius: 24px; background: color-mix(in srgb, var(--texto) 4%, transparent); border: 1px solid var(--filo); min-height: 200px; align-content: start; }
+.vidrio .columna > h2 { margin: 0 .25rem; font-size: 1rem; }
+.vacio-columna { text-align: center; padding: 1.5rem 0; }
+.vidrio .pedido { margin: 0; display: grid; gap: .5rem; padding: 1rem 1.1rem; }
+.vidrio .pedido.demorado { border-color: color-mix(in srgb, var(--error) 60%, transparent); }
+.vidrio .pedido h3 { margin: 0; font-size: 1.2rem; }
+.vidrio .pedido header, .vidrio .pedido footer { flex-wrap: nowrap; }
+.platos { list-style: none; margin: .25rem 0; padding: 0; display: grid; gap: .35rem; }
+.platos li { display: flex; gap: .6rem; align-items: baseline; }
+.platos b { min-width: 1.8rem; text-align: center; padding: .05rem .3rem; border-radius: 8px; background: var(--tinte); color: var(--acento); }
+.platos em { color: var(--tenue); font-style: normal; }
+.nota { margin: 0; padding: .55rem .7rem; border-radius: 12px; background: color-mix(in srgb, #f5b400 18%, transparent); }
+.vidrio .pedido footer button { padding: .5rem .9rem; }
+.tablero.cocina .pedido { padding: 1.25rem; }
+.vidrio .tablero.cocina .pedido h3 { font-size: 1.6rem; }
+.tablero.cocina .platos { font-size: 1.2rem; gap: .5rem; }
+.vidrio .tablero.cocina .pedido footer { justify-content: flex-end; }
+.vidrio .tablero.cocina .pedido footer button { padding: .8rem 1.6rem; font-size: 1.05rem; }
+
+/* Mesas */
+.vidrio .resumen-mesas { margin: 0 0 1rem; }
+.mapa { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.mesa { display: grid; gap: 2px; place-items: center; text-align: center; min-height: 96px; padding: .8rem .5rem; border-radius: 18px; text-decoration: none; color: var(--texto); border: 1px solid var(--filo); background: var(--vidrio); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 1px 0 var(--brillo); transition: transform .15s, border-color .15s; }
+.vidrio .mesa { color: var(--texto); }
+.mesa:hover { transform: translateY(-2px); border-color: var(--acento); }
+.mesa strong { font-size: 1.35rem; }
+.mesa span { font-size: .78rem; color: var(--tenue); }
+.vidrio .mesa small { text-transform: none; letter-spacing: 0; color: var(--texto); }
+.mesa.ocupada { background: var(--tinte); border-color: color-mix(in srgb, var(--principal) 55%, transparent); }
+.mesa.ocupada span { color: var(--acento); }
+.mesa.llama { background: color-mix(in srgb, #f5b400 22%, transparent); border-color: #f5b400; animation: llamar 1.6s ease-in-out infinite; }
+.mesa.llama span { color: var(--texto); font-weight: 600; }
+@keyframes llamar { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, #f5b400 25%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .mesa.llama { animation: none; } }
+.ajuste-mesas { max-width: 560px; }
+.codigos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.vidrio .codigo { margin: 0; display: grid; justify-items: center; gap: .6rem; text-align: center; }
+.codigo img { width: 100%; max-width: 200px; border-radius: 12px; background: #fff; padding: 8px; box-sizing: border-box; }
+.codigo figcaption { display: grid; gap: 2px; }
+.codigo strong { font-size: 1.2rem; }
+@media print {
+  .codigos { grid-template-columns: repeat(3, 1fr); }
+  .vidrio .codigo { break-inside: avoid; border: 1px solid #ccc; box-shadow: none; backdrop-filter: none; }
+  .vidrio .lateral, .vidrio .cabeza .grupo { display: none; }
+}
+
+/* Productos (menú y toma de pedido) */
+.vidrio .categorias { position: sticky; top: 0; z-index: 2; padding: .6rem 0; margin-bottom: .5rem; }
+.categoria, .catalogo section { scroll-margin-top: 4rem; margin-bottom: 1.5rem; }
+.vidrio .categoria > h2, .vidrio .catalogo section > h2 { margin: 1.25rem .25rem .75rem; }
+.productos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.vidrio .producto { margin: 0; padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.producto > img, .sin-foto { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.sin-foto { display: grid; place-items: center; font-size: 2.6rem; font-weight: 800; text-transform: uppercase; color: var(--acento); background: linear-gradient(135deg, var(--tinte), transparent); }
+.producto-cuerpo { display: grid; gap: .45rem; padding: .9rem 1rem 1rem; align-content: start; flex: 1; }
+.vidrio .producto h3 { margin: 0; font-size: 1.02rem; }
+.vidrio .producto-cuerpo p { margin: 0; }
+.vidrio .producto-cuerpo .fila { flex-wrap: nowrap; align-items: flex-start; }
+.recorte { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.producto.agotado > img, .producto.agotado .sin-foto { filter: grayscale(1); opacity: .55; }
+.vidrio .producto .acciones { margin-top: auto; padding-top: .3rem; }
+.vidrio .producto .acciones form { margin: 0; max-width: none; }
+.vidrio .producto .acciones button, .vidrio .producto .acciones .boton { padding: .45rem .8rem; font-size: .9rem; }
+.nueva-categoria { max-width: 560px; margin-top: 1rem; }
+
+.caja { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.catalogo .productos { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.catalogo .producto > img, .catalogo .sin-foto { aspect-ratio: 16 / 10; }
+.vidrio .ticket { position: sticky; top: 24px; margin: 0; display: grid; gap: .8rem; max-height: calc(100vh - 48px); overflow-y: auto; }
+.vidrio .ticket h2 { margin: 0; }
+.vidrio .ticket p { margin: 0; }
+.lineas { list-style: none; margin: 0; padding: 0; display: grid; }
+.lineas li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid var(--borde); }
+.contador { display: flex; align-items: center; gap: .4rem; flex: none; }
+.vidrio .contador button { width: 2.1rem; height: 2.1rem; padding: 0; }
+.contador b { min-width: 1.4rem; text-align: center; }
+.ticket .total { font-size: 1.15rem; }
+.vidrio .ticket .enviar { padding: .85rem; font-size: 1rem; }
+.barra-pedido { display: none; }
+
+/* Editor de producto */
+.vidrio .fotos-producto { margin: 0 0 20px; }
+.galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.galeria figure { position: relative; margin: 0; }
+.galeria img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; display: block; }
+.galeria figcaption { position: absolute; left: 8px; bottom: 8px; }
+.vidrio .quitar-foto { position: absolute; top: 6px; right: 6px; width: 2rem; height: 2rem; padding: 0; border-radius: 50%; background: #000a; color: #fff; }
+.subir-foto { position: relative; display: grid; place-items: center; align-content: center; gap: .2rem; aspect-ratio: 4 / 3; border-radius: 14px; border: 2px dashed var(--filo); color: var(--tenue); cursor: pointer; font-weight: 600; }
+.subir-foto span { font-size: 1.8rem; line-height: 1; color: var(--acento); }
+.subir-foto:hover { border-color: var(--acento); color: var(--texto); }
+.subir-foto input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.subir-foto:focus-within { outline: 2px solid var(--acento); outline-offset: 2px; }
+.vista-previa { border-radius: 18px; overflow: hidden; border: 1px solid var(--filo); background: var(--suave); display: flex; flex-direction: column; }
+.vidrio .opcion { display: grid; grid-template-columns: 1fr 1fr auto; gap: .5rem; align-items: end; }
+.vidrio .peligro { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; border-color: color-mix(in srgb, var(--error) 35%, transparent); }
+.vidrio .peligro h2 { margin: 0 0 .3rem; }
+.vidrio .peligro p { margin: 0; }
+.vidrio .peligro form { margin: 0; }
+
+/* Equipo */
+.personas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.vidrio .persona { margin: 0; display: flex; gap: 1rem; align-items: flex-start; }
+.vidrio .persona h3 { margin: 0; }
+.vidrio .persona p { margin: .25rem 0; }
+.inicial { flex: none; display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%; font-weight: 800; font-size: 1.2rem; text-transform: uppercase; background: var(--principal); color: var(--sobre-principal); }
+.agregar-persona { max-width: 620px; }
+.vidrio .agregar-persona form { max-width: none; }
+
+@media (max-width: 1100px) {
+  .caja { grid-template-columns: 1fr; }
+  .vidrio .ticket { position: static; max-height: none; margin-bottom: 4.5rem; }
+  .barra-pedido { display: block; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 5; text-align: center; padding: .9rem; box-shadow: 0 10px 30px #0006; }
+}
+@media (max-width: 900px) { .tablero, .tablero.cocina { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .vidrio .avisos-panel { padding: 0 12px 1rem; }
+  .productos { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+  .mapa { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+}
+
+/* Los avisos flotantes van abajo para no tapar títulos ni el ticket. */
+.vidrio .flotantes { top: auto; bottom: 1rem; }
+.vidrio .categorias { background: color-mix(in srgb, var(--fondo) 78%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); padding: .6rem .25rem; border-radius: 0 0 16px 16px; }
+@media (max-width: 1100px) { .vidrio:has(.barra-pedido) .flotantes { bottom: 5.5rem; } }
+@media (max-width: 760px) {
+  .vidrio .productos, .vidrio .catalogo .productos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .producto-cuerpo { padding: .7rem .75rem .8rem; }
+  .vidrio .flotantes { max-height: 34vh; }
+}

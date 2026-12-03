@@ -1,43 +1,18 @@
 import Link from 'next/link';
 import { Pixeles } from '../innova.js';
+import { Barras, Cabecera as Base, Cifra as CifraBase } from '../piezas.js';
 import { ESTADO_LOCAL } from '../../lib/formato.js';
 import { textoPrueba } from '../../lib/plataforma.js';
 
-export function Cabecera({ titulo, resalte, detalle, children }) {
-  return (
-    <header className="cabeza">
-      <div>
-        <Pixeles />
-        <h1>{titulo} {resalte && <em>{resalte}</em>}</h1>
-        {detalle && <p className="ayuda">{detalle}</p>}
-      </div>
-      {children && <div className="grupo">{children}</div>}
-    </header>
-  );
-}
+export const Cabecera = (props) => <Base adorno={<Pixeles />} {...props} />;
 
 export const Insignia = ({ estado }) => <span className={`insignia ${estado}`}>{ESTADO_LOCAL[estado]}</span>;
 
 export const BotonNuevo = () => <Link className="boton" href="/admin/locales/nuevo">+ Nuevo local</Link>;
 
-export function Cifra({ nombre, valor, detalle, href }) {
-  const contenido = <><small>{nombre}</small><p className="cifra">{valor}</p>{detalle && <p className="ayuda">{detalle}</p>}</>;
-  return href ? <Link className="tarjeta cifra-tarjeta" href={href}>{contenido}</Link> : <div className="tarjeta cifra-tarjeta">{contenido}</div>;
-}
+export const Cifra = (props) => <CifraBase Enlace={Link} {...props} />;
 
-// Columnas con su número encima; el título de cada una repite el dato para quien pase el cursor.
-export function Barras({ datos, unidad }) {
-  const max = Math.max(1, ...datos.map((d) => d.total));
-  return (
-    <ol className="barras">{datos.map((d) => (
-      <li key={d.clave} title={`${d.nombre}: ${d.total} ${unidad}`}>
-        <span>{d.total > 0 ? d.total : ''}</span>
-        <div><i style={{ height: `${(d.total / max) * 100}%` }} /></div>
-        <span>{d.nombre}</span>
-      </li>
-    ))}</ol>
-  );
-}
+export { Barras };
 
 export function Medidas({ datos }) {
   const max = Math.max(1, ...datos.map((d) => d.total));

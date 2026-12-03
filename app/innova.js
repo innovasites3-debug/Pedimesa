@@ -1,5 +1,4 @@
-import '@fontsource/inter/latin-400.css';
-import '@fontsource/inter/latin-600.css';
+import './vidrio.js';
 import '@fontsource/oswald/latin-700.css';
 import '@fontsource/space-mono/latin-400.css';
 import './innova.css';
